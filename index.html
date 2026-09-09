@@ -533,6 +533,23 @@ a.txt{color:var(--money)}
     <p class="lede">Set the taxes on corporations, the ultra-wealthy, and billionaires, choose the programs you care about,
       and watch how far the money goes. Every figure is drawn from published estimates — sources are listed at the bottom.</p>
 
+    <div class="law-toggle" role="group" aria-label="Tax scenario">
+      <span class="costmode-lbl">Taxes:</span>
+      <button class="seg-btn is-on" id="btnCurrentLaws" aria-pressed="true">Current Laws</button>
+      <button class="seg-btn" id="btnProposedLaw" aria-pressed="false">Proposed Law</button>
+      <button class="info-btn" id="proposedInfoBtn" aria-expanded="false" aria-label="What is the Proposed Law scenario?">i</button>
+    </div>
+    <div class="info-panel law-toggle-info" id="proposedInfoPanel" hidden>
+      <b>Modeled on Senators Elizabeth Warren and Bernie Sanders.</b> “Proposed Law” bundles the boldest tax reforms
+      each has introduced or campaigned on: <b>Warren’s Ultra-Millionaire Tax</b> — a 2% annual wealth tax on net
+      worth over $50M and 3% over $1B, plus closing the “Buy, Borrow, Die” loopholes that let the wealthiest defer
+      or avoid income tax on unrealized gains — together with <b>Sanders’</b> corporate-tax reforms: raising the
+      corporate rate back toward its pre-2017 level, quadrupling the stock-buyback tax, and lifting the corporate
+      minimum tax. It isn’t a single bill in Congress — it’s a composite scenario built from their public proposals
+      so you can see what they’d raise together. Switch back to <em>Current Laws</em> any time to see today’s rates,
+      which raise none of this as new revenue.
+    </div>
+
     <div class="readout">
       <div class="card bigfig">
         <div class="eyebrow">Total new revenue raised</div>
@@ -614,11 +631,6 @@ a.txt{color:var(--money)}
   <section class="block">
     <div class="sec-head"><span class="n">01</span><h2>Set the taxes</h2></div>
     <p class="sec-sub">Adjust the rates below. Contributions update live. Tap the <span class="info-inline">i</span> on any lever to see the reasoning and current law behind it.</p>
-    <div class="tax-resets">
-      <span class="hint">Reset rates to:</span>
-      <button class="btn-ghost" id="btnCurrent">Today’s law</button>
-      <button class="btn-ghost" id="btnExample">Example plan</button>
-    </div>
     <div class="taxgrid" id="taxgrid"></div>
   </section>
 
@@ -828,7 +840,8 @@ const state = {
   openInfo: new Set(),   // program ids with their info panel expanded
   netMode: false,        // false = gross program costs, true = net of savings
 };
-LEVERS.forEach(l => state.vals[l.id] = l.def);
+// Default to today's actual law (no plan applied), not the example "Proposed Law" scenario.
+LEVERS.forEach(l => state.vals[l.id] = CURRENT[l.id]);
 state.vals.defense = DEFENSE.def;
 
 const P_BY_ID = Object.fromEntries(PROGRAMS.map(p=>[p.id,p]));
@@ -882,6 +895,9 @@ function togglePanel(btn, panel){
 }
 function leverControlHTML(l){
   const isToggle = l.kind==='toggle';
+  // Controls render at their Current Laws (today's law) value by default — the Proposed Law
+  // preset is only applied when the user switches the toggle above the fold.
+  const initVal = (l.id in CURRENT) ? CURRENT[l.id] : l.def;
   return `<div class="lever ${isToggle?'toggle-lever':''}" data-lever="${l.id}">
     <div class="top">
       <span class="name">${l.leg?`<span class="leg-chip">${l.leg}</span> `:''}${l.label}<button class="info-btn" aria-expanded="false" aria-label="Why this rate — show reasoning">i</button></span>
@@ -890,10 +906,10 @@ function leverControlHTML(l){
     <div class="note">${l.note}</div>
     <div class="ctl">
       ${isToggle
-        ? `<label class="switch"><input type="checkbox" data-input="${l.id}" ${l.def?'checked':''}>
+        ? `<label class="switch"><input type="checkbox" data-input="${l.id}" ${initVal?'checked':''}>
              <span class="track"></span><span class="knob"></span></label>
            <span class="hint" data-onoff="${l.id}"></span>`
-        : `<input type="range" data-input="${l.id}" min="${l.min}" max="${l.max}" step="${l.step}" value="${l.def}"
+        : `<input type="range" data-input="${l.id}" min="${l.min}" max="${l.max}" step="${l.step}" value="${initVal}"
              aria-label="${l.label}">
            <output data-out="${l.id}"></output>`}
     </div>
@@ -1231,7 +1247,7 @@ function buildDefense(){
   const ibtn = wrap.querySelector('.info-btn');
   ibtn.addEventListener('click', ()=>togglePanel(ibtn, wrap.querySelector('.info-panel')));
 }
-function setTaxes(preset){  // 'current' = today's law, 'default' = the example plan
+function setTaxes(preset){  // 'current' = Current Laws (today's law), 'default' = Proposed Law (the Warren/Sanders scenario)
   LEVERS.forEach(l=>{
     const val = preset==='current' ? CURRENT[l.id] : l.def;
     state.vals[l.id] = val;
@@ -1245,8 +1261,15 @@ function setTaxes(preset){  // 'current' = today's law, 'default' = the example 
   LEVERS.forEach(applyLeverWarn);
   applyLeverWarn(DEFENSE);
 }
+// Keeps the Current Laws / Proposed Law toggle's visual state in sync with which preset is applied.
+function setLawMode(proposed){
+  const c = document.getElementById('btnCurrentLaws'), p = document.getElementById('btnProposedLaw');
+  if (c){ c.classList.toggle('is-on', !proposed); c.setAttribute('aria-pressed', String(!proposed)); }
+  if (p){ p.classList.toggle('is-on', proposed); p.setAttribute('aria-pressed', String(proposed)); }
+  setTaxes(proposed ? 'default' : 'current');
+}
 function reset(){
-  setTaxes('default');
+  setLawMode(false);   // back to Current Laws — no plan applied
   state.order = DEFAULT_ORDER.slice();
   state.filter = 'all';
   buildChips();
@@ -1292,8 +1315,12 @@ document.getElementById('resetBtn').addEventListener('click', reset);
   const mi=document.getElementById('modeInfo');
   mi.addEventListener('click',()=>togglePanel(mi, document.getElementById('modeInfoPanel')));
 })();
-document.getElementById('btnCurrent').addEventListener('click', ()=>setTaxes('current'));
-document.getElementById('btnExample').addEventListener('click', ()=>setTaxes('default'));
+document.getElementById('btnCurrentLaws').addEventListener('click', ()=>setLawMode(false));
+document.getElementById('btnProposedLaw').addEventListener('click', ()=>setLawMode(true));
+(function(){
+  const pi=document.getElementById('proposedInfoBtn');
+  pi.addEventListener('click',()=>togglePanel(pi, document.getElementById('proposedInfoPanel')));
+})();
 renderAll();
 LEVERS.forEach(applyLeverWarn);
 applyLeverWarn(DEFENSE);
@@ -1309,5 +1336,5 @@ applyLeverWarn(DEFENSE);
   }
 })();
 </script>
-</body>
-</html>
+
+</body></html>
