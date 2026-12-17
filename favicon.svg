@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>Top hat</title>
+<rect width="64" height="64" rx="13" fill="#E9B44C"/>
+<path d="M15 12Q32 6.500 49 12L45.500 45H18.500Z" fill="#161C19"/>
+<path d="M17.400 34.500Q32 39 46.600 34.500L45.500 49H18.500Z" fill="#37C489"/>
+<path d="M4.500 43.500Q10 47 18.500 45Q32 49.500 45.500 45Q54 47 59.500 43.500Q57 55 32 55Q7 55 4.500 43.500Z" fill="#161C19"/>
+<path d="M20.500 15.500L22.700 33" stroke="#fff" stroke-opacity=".28" stroke-width="3.500" stroke-linecap="round"/>
+</svg>
